@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Ultra Home Security</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            padding: 20px;
+        }
+
+        .container {
+            width: 95%;
+            max-width: 900px;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 25px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+        }
+
+        h1, h2 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .status {
+            text-align: center;
+            font-size: 28px;
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            transition: 0.3s;
+        }
+
+        .safe {
+            background: rgba(34,197,94,0.3);
+        }
+
+        .alert {
+            background: rgba(239,68,68,0.4);
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            50% { transform: scale(1.05); }
+        }
+
+        .counter {
+            font-size: 22px;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        ul {
+            max-height: 150px;
+            overflow-y: auto;
+            padding-left: 20px;
+        }
+
+        canvas {
+            background: rgba(0,0,0,0.2);
+            border-radius: 15px;
+            padding: 10px;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🏠 Smart Home Security</h1>
+
+    <!-- STATUS CARD -->
+    <div class="glass-card">
+        <div id="statusBox" class="status safe">NO MOTION</div>
+
+        <div class="counter">
+            📊 Total Motions: <span id="motionCount">0</span>
+        </div>
+    </div>
+
+    <!-- GRAPH CARD -->
+    <div class="glass-card">
+        <h2>📈 Motion Activity Chart</h2>
+        <canvas id="motionChart"></canvas>
+    </div>
+
+    <!-- LOG CARD -->
+    <div class="glass-card">
+        <h2>🕒 Motion Log</h2>
+        <ul id="logList"></ul>
+    </div>
+
+</div>
+
+<audio id="alarmSound">
+    <source src="https://www.soundjay.com/button/beep-07.wav" type="audio/wav">
+</audio>
+
+<script>
+
+let statusBox = document.getElementById("statusBox");
+let alarm = document.getElementById("alarmSound");
+let logList = document.getElementById("logList");
+let motionCountDisplay = document.getElementById("motionCount");
+
+let busy = false;
+let motionCount = 0;
+
+// Chart Setup
+const ctx = document.getElementById('motionChart').getContext('2d');
+let motionChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: [],
+        datasets: [{
+            label: 'Motion Count',
+            data: [],
+            borderColor: '#22c55e',
+            backgroundColor: 'rgba(34,197,94,0.2)',
+            tension: 0.3,
+            fill: true
+        }]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            x: {
+                ticks: { color: "white" }
+            },
+            y: {
+                beginAtZero: true,
+                ticks: { color: "white" }
+            }
+        },
+        plugins: {
+            legend: {
+                labels: { color: "white" }
+            }
+        }
+    }
+});
+
+function triggerMotion() {
+
+    if (busy) return;
+    busy = true;
+
+    motionCount++;
+    motionCountDisplay.innerText = motionCount;
+
+    statusBox.innerHTML = "⚠ MOTION DETECTED!";
+    statusBox.className = "status alert";
+    alarm.play();
+
+    // Add log
+    let time = new Date().toLocaleTimeString();
+    let li = document.createElement("li");
+    li.textContent = "Motion detected at: " + new Date().toLocaleString();
+    logList.prepend(li);
+
+    // Update chart
+    motionChart.data.labels.push(time);
+    motionChart.data.datasets[0].data.push(motionCount);
+    motionChart.update();
+
+    setTimeout(() => {
+        statusBox.innerHTML = "NO MOTION";
+        statusBox.className = "status safe";
+        alarm.pause();
+        alarm.currentTime = 0;
+        busy = false;
+    }, 3000);
+}
+
+// ENTER key trigger
+document.addEventListener("keydown", function(event) {
+    if (event.key === "Enter") {
+        triggerMotion();
+    }
+});
+
+</script>
+
+</body>
+</html>
